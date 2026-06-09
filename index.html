@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Animeku - Streaming Anime</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <script src="firebase-config.js"></script>
+</head>
+<body>
+    <!-- SPLASH SCREEN -->
+    <div id="splash-screen" class="splash-screen">
+        <div class="splash-content">
+            <div class="splash-logo">🎌</div>
+            <div class="splash-title">Animeku</div>
+            <div class="splash-subtitle">Streaming Anime Terbaik</div>
+            <div class="splash-loader">
+                <div class="splash-dot"></div>
+                <div class="splash-dot"></div>
+                <div class="splash-dot"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- AUTH SCREEN -->
+    <div id="auth-screen" class="screen hidden">
+        <div class="auth-container">
+            <div class="auth-logo">🎌</div>
+            <div class="auth-title">Animeku</div>
+
+            <!-- Tab Selector -->
+            <div class="auth-tabs">
+                <button class="auth-tab active" onclick="switchAuthTab('member')">Member</button>
+                <button class="auth-tab" onclick="switchAuthTab('owner')">Owner</button>
+            </div>
+
+            <!-- Member Login -->
+            <div id="member-auth" class="auth-form">
+                <button class="google-btn" onclick="googleLogin()">
+                    <span class="google-icon">G</span> Login dengan Google
+                </button>
+                <div class="auth-divider">
+                    <span>atau</span>
+                </div>
+                <input type="email" id="member-email" placeholder="Email" class="auth-input">
+                <input type="password" id="member-password" placeholder="Password" class="auth-input">
+                <button class="auth-btn" onclick="memberLogin()">Login</button>
+                <button class="auth-btn secondary" onclick="memberRegister()">Daftar</button>
+            </div>
+
+            <!-- Owner Login -->
+            <div id="owner-auth" class="auth-form hidden">
+                <input type="text" id="owner-username" placeholder="Username Owner" class="auth-input">
+                <input type="password" id="owner-password" placeholder="Password" class="auth-input">
+                <input type="text" id="owner-code" placeholder="Kode Owner" class="auth-input">
+                <button class="auth-btn" onclick="ownerLogin()">Login Owner</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div id="main-app" class="screen hidden">
+        <!-- Header -->
+        <div class="app-header">
+            <div class="header-left">
+                <div class="header-logo">🎌</div>
+                <div class="header-title">Animeku</div>
+            </div>
+            <div class="header-right">
+                <div class="coin-display" onclick="showCoinInfo()">
+                    <span class="coin-icon">🪙</span>
+                    <span id="user-coins">0</span>
+                </div>
+                <div class="notif-btn" onclick="showMessages()">
+                    <span>🔔</span>
+                    <span id="notif-badge" class="notif-badge hidden">0</span>
+                </div>
+                <div class="profile-btn" onclick="showProfile()">
+                    <img id="header-avatar" src="https://via.placeholder.com/40" alt="Avatar">
+                </div>
+            </div>
+        </div>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            <!-- HOME PAGE -->
+            <div id="page-home" class="page active">
+                <!-- Event Banner -->
+                <div class="event-banner" id="event-banner">
+                    <div class="event-content">
+                        <div class="event-title">Event Spesial!</div>
+                        <div class="event-desc">Login harian dapat 2x coin</div>
+                    </div>
+                </div>
+
+                <!-- Daily Rewards -->
+                <div class="daily-rewards" id="daily-rewards">
+                    <div class="section-title">🎁 Daily Rewards</div>
+                    <div class="rewards-grid" id="rewards-grid"></div>
+                </div>
+
+                <!-- Categories -->
+                <div class="categories">
+                    <div class="section-title">📂 Kategori</div>
+                    <div class="category-list">
+                        <div class="category-item" onclick="filterAnime('all')">Semua</div>
+                        <div class="category-item" onclick="filterAnime('action')">Action</div>
+                        <div class="category-item" onclick="filterAnime('romance')">Romance</div>
+                        <div class="category-item" onclick="filterAnime('comedy')">Comedy</div>
+                        <div class="category-item" onclick="filterAnime('isekai')">Isekai</div>
+                    </div>
+                </div>
+
+                <!-- Anime List -->
+                <div class="anime-section">
+                    <div class="section-title">🔥 Anime Terbaru</div>
+                    <div class="anime-grid" id="anime-grid"></div>
+                </div>
+
+                <!-- Recommendations -->
+                <div class="anime-section">
+                    <div class="section-title">💡 Rekomendasi</div>
+                    <div class="anime-grid" id="recommend-grid"></div>
+                </div>
+            </div>
+
+            <!-- SEARCH PAGE -->
+            <div id="page-search" class="page hidden">
+                <div class="search-header">
+                    <input type="text" id="search-input" placeholder="Cari anime atau user..." class="search-input" onkeyup="realtimeSearch()">
+                    <button class="search-btn" onclick="search()">🔍</button>
+                </div>
+                <div class="search-results" id="search-results">
+                    <div class="search-tabs">
+                        <button class="search-tab active" onclick="switchSearchTab('anime')">Anime</button>
+                        <button class="search-tab" onclick="switchSearchTab('user')">User</button>
+                    </div>
+                    <div id="search-anime-results" class="search-content"></div>
+                    <div id="search-user-results" class="search-content hidden"></div>
+                </div>
+            </div>
+
+            <!-- WATCH PAGE -->
+            <div id="page-watch" class="page hidden">
+                <div class="watch-container">
+                    <div class="video-player">
+                        <iframe id="video-iframe" src="" frameborder="0" allowfullscreen></iframe>
+                        <div class="video-overlay">
+                            <button class="overlay-btn" onclick="toggleFullscreen()">⛶</button>
+                        </div>
+                    </div>
+                    <div class="watch-info">
+                        <div class="watch-title" id="watch-title">Judul Anime</div>
+                        <div class="watch-episode">Episode <span id="watch-episode-num">1</span></div>
+                        <div class="watch-meta">
+                            <span id="watch-views">0 views</span>
+                            <span id="watch-duration">24:00</span>
+                        </div>
+                    </div>
+                    <div class="episode-list">
+                        <div class="section-title">📺 Daftar Episode</div>
+                        <div class="episode-grid" id="episode-grid"></div>
+                    </div>
+                    <div class="comments-section">
+                        <div class="section-title">💬 Komentar</div>
+                        <div class="comment-input-area">
+                            <input type="text" id="comment-input" placeholder="Tulis komentar..." class="comment-input">
+                            <button class="comment-btn" onclick="addComment()">Kirim</button>
+                        </div>
+                        <div class="comments-list" id="comments-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PROFILE PAGE -->
+            <div id="page-profile" class="page hidden">
+                <div class="profile-container">
+                    <div class="profile-header">
+                        <div class="profile-banner" id="profile-banner"></div>
+                        <div class="profile-avatar-section">
+                            <div class="profile-avatar-container">
+                                <img id="profile-avatar" src="https://via.placeholder.com/100" alt="Avatar">
+                                <div class="profile-gif-badge" id="gif-badge">GIF</div>
+                            </div>
+                            <div class="profile-info">
+                                <div class="profile-name" id="profile-name">Username</div>
+                                <div class="profile-tag" id="profile-tag">KARBITAN</div>
+                                <div class="profile-id">ID: <span id="profile-id">-</span></div>
+                                <div class="profile-level">
+                                    Level <span id="profile-level">1</span>
+                                    <div class="level-bar">
+                                        <div class="level-progress" id="level-progress"></div>
+                                    </div>
+                                    <span id="profile-xp">0/100 XP</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="profile-stats">
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-coins">0</div>
+                            <div class="stat-label">Coin</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-watched">0</div>
+                            <div class="stat-label">Ditonton</div>
+                        </div>
+                        <div class="stat-item">
+                            <div class="stat-value" id="stat-comments">0</div>
+                            <div class="stat-label">Komentar</div>
+                        </div>
+                    </div>
+                    <div class="profile-menu">
+                        <div class="menu-item" onclick="showHistory()">
+                            <span class="menu-icon">📜</span>
+                            <span>Riwayat Nonton</span>
+                        </div>
+                        <div class="menu-item" onclick="showShop()">
+                            <span class="menu-icon">🛒</span>
+                            <span>Toko</span>
+                        </div>
+                        <div class="menu-item" onclick="showPuzzle()">
+                            <span class="menu-icon">🎮</span>
+                            <span>Game Puzzle</span>
+                        </div>
+                        <div class="menu-item" onclick="showSettings()">
+                            <span class="menu-icon">⚙️</span>
+                            <span>Pengaturan</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MESSAGES PAGE -->
+            <div id="page-messages" class="page hidden">
+                <div class="messages-container">
+                    <div class="section-title">📩 Pesan</div>
+                    <div class="messages-list" id="messages-list"></div>
+                </div>
+            </div>
+
+            <!-- SHOP PAGE -->
+            <div id="page-shop" class="page hidden">
+                <div class="shop-container">
+                    <div class="shop-header">
+                        <div class="shop-coins">
+                            <span>🪙</span>
+                            <span id="shop-coins">0</span>
+                        </div>
+                    </div>
+                    <div class="shop-tabs">
+                        <button class="shop-tab active" onclick="switchShopTab('border')">Border</button>
+                        <button class="shop-tab" onclick="switchShopTab('banner')">Banner</button>
+                        <button class="shop-tab" onclick="switchShopTab('badge')">Badge</button>
+                        <button class="shop-tab" onclick="switchShopTab('vip')">VIP</button>
+                        <button class="shop-tab" onclick="switchShopTab('gif')">GIF Profile</button>
+                    </div>
+                    <div class="shop-items" id="shop-items"></div>
+                </div>
+            </div>
+
+            <!-- PUZZLE GAME PAGE -->
+            <div id="page-puzzle" class="page hidden">
+                <div class="puzzle-container">
+                    <div class="puzzle-header">
+                        <div class="puzzle-title">🎮 Puzzle Game</div>
+                        <div class="puzzle-coins">🪙 <span id="puzzle-coins">0</span></div>
+                    </div>
+                    <div class="puzzle-modes">
+                        <button class="puzzle-mode-btn active" onclick="setPuzzleMode('exclusive')">
+                            <div class="mode-name">Mode Eksklusif</div>
+                            <div class="mode-reward">200 skor = 20.000 coin</div>
+                        </button>
+                        <button class="puzzle-mode-btn" onclick="setPuzzleMode('normal')">
+                            <div class="mode-name">Mode Biasa</div>
+                            <div class="mode-reward">Dengan jeda 5 detik = 5.000 coin</div>
+                        </button>
+                    </div>
+                    <div class="puzzle-game" id="puzzle-game">
+                        <div class="puzzle-grid" id="puzzle-grid"></div>
+                        <div class="puzzle-info">
+                            <div class="puzzle-score">Skor: <span id="puzzle-score">0</span></div>
+                            <div class="puzzle-timer">Waktu: <span id="puzzle-timer">0</span>s</div>
+                            <div class="puzzle-streak">Streak: <span id="puzzle-streak">0</span></div>
+                        </div>
+                        <button class="puzzle-start-btn" onclick="startPuzzle()">Mulai Game</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SETTINGS PAGE -->
+            <div id="page-settings" class="page hidden">
+                <div class="settings-container">
+                    <div class="section-title">⚙️ Pengaturan</div>
+                    <div class="settings-group">
+                        <div class="settings-title">Akun</div>
+                        <div class="settings-item" onclick="editProfile()">
+                            <span>Edit Profil</span>
+                            <span>›</span>
+                        </div>
+                        <div class="settings-item" onclick="changePassword()">
+                            <span>Ganti Password</span>
+                            <span>›</span>
+                        </div>
+                    </div>
+                    <div class="settings-group" id="owner-settings" style="display:none;">
+                        <div class="settings-title">Owner Panel</div>
+                        <div class="settings-item" onclick="showUpload()">
+                            <span>Upload Anime</span>
+                            <span>›</span>
+                        </div>
+                        <div class="settings-item" onclick="showInviteAdmin()">
+                            <span>Undang Admin</span>
+                            <span>›</span>
+                        </div>
+                        <div class="settings-item" onclick="showEventManager()">
+                            <span>Kelola Event</span>
+                            <span>›</span>
+                        </div>
+                        <div class="settings-item" onclick="showUserManager()">
+                            <span>Kelola User</span>
+                            <span>›</span>
+                        </div>
+                    </div>
+                    <div class="settings-group" id="admin-settings" style="display:none;">
+                        <div class="settings-title">Admin Panel</div>
+                        <div class="settings-item" onclick="showUpload()">
+                            <span>Upload Anime</span>
+                            <span>›</span>
+                        </div>
+                    </div>
+                    <div class="settings-group">
+                        <div class="settings-title">Lainnya</div>
+                        <div class="settings-item" onclick="showAbout()">
+                            <span>Tentang Animeku</span>
+                            <span>›</span>
+                        </div>
+                        <div class="settings-item" onclick="logout()">
+                            <span class="logout-text">Logout</span>
+                            <span>›</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- UPLOAD PAGE (Owner/Admin) -->
+            <div id="page-upload" class="page hidden">
+                <div class="upload-container">
+                    <div class="section-title">📤 Upload Anime</div>
+                    <div class="upload-form">
+                        <input type="text" id="upload-title" placeholder="Judul Anime" class="upload-input">
+                        <input type="text" id="upload-category" placeholder="Kategori (action, romance, dll)" class="upload-input">
+                        <textarea id="upload-desc" placeholder="Deskripsi" class="upload-textarea"></textarea>
+                        <input type="text" id="upload-poster" placeholder="URL Poster" class="upload-input">
+                        <input type="text" id="upload-video" placeholder="URL Video (YouTube embed)" class="upload-input">
+                        <input type="number" id="upload-episodes" placeholder="Jumlah Episode" class="upload-input">
+                        <button class="upload-btn" onclick="uploadAnime()">Upload Anime</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- INVITE ADMIN PAGE -->
+            <div id="page-invite" class="page hidden">
+                <div class="invite-container">
+                    <div class="section-title">📩 Undang Admin</div>
+                    <div class="invite-form">
+                        <input type="text" id="invite-user-id" placeholder="Masukkan ID User" class="invite-input">
+                        <button class="invite-btn" onclick="sendInvite()">Kirim Undangan</button>
+                    </div>
+                    <div class="invite-list" id="invite-list"></div>
+                </div>
+            </div>
+
+            <!-- COMMUNITY FEED -->
+            <div id="page-feed" class="page hidden">
+                <div class="feed-container">
+                    <div class="section-title">📱 Feed Komunitas</div>
+                    <div class="feed-input">
+                        <input type="text" id="feed-input" placeholder="Apa yang sedang kamu pikirkan?" class="feed-textarea">
+                        <button class="feed-btn" onclick="postFeed()">Posting</button>
+                    </div>
+                    <div class="feed-list" id="feed-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <button class="nav-item active" onclick="navigate('home')">
+                <span class="nav-icon">🏠</span>
+                <span class="nav-label">Beranda</span>
+            </button>
+            <button class="nav-item" onclick="navigate('search')">
+                <span class="nav-icon">🔍</span>
+                <span class="nav-label">Cari</span>
+            </button>
+            <button class="nav-item" onclick="navigate('feed')">
+                <span class="nav-icon">📱</span>
+                <span class="nav-label">Feed</span>
+            </button>
+            <button class="nav-item" onclick="navigate('profile')">
+                <span class="nav-icon">👤</span>
+                <span class="nav-label">Profil</span>
+            </button>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
